@@ -14,7 +14,6 @@
   <ItemGroup>
     <PackageReference Include="MinVer" PrivateAssets="all" />
     <PackageReference Include="Nuke.Common" />
-    <PackageReference Include="CP.Nuke.BuildTools" />
   </ItemGroup>
 
 </Project>

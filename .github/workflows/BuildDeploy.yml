@@ -1,24 +1,58 @@
 name: BuildDeploy
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version component to increment
+        type: choice
+        required: true
+        default: major
+        options: [major, minor, patch]
+      channel:
+        description: Release channel (none for stable)
+        type: choice
+        required: true
+        default: none
+        options: [none, alpha, beta, rc]
+      sourceRef:
+        description: Optional git tag, branch, or SHA to release from
+        type: string
+        default: ''
+      signing_only:
+        description: Verify Certum signing and upload artifacts without publishing a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: builddeploy-release
+  cancel-in-progress: false
+
+env:
+  CONFIGURATION: Release
+  DOTNET_NOLOGO: 'true'
+  SOLUTION: src/XamlLEDControl.slnx
 
 jobs:
-  windows-latest:
-    name: windows-latest
+  release:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    permissions:
-      contents: write
-    environment:
-      name: release
+    outputs:
+      package-version: ${{ steps.minver.outputs.NuGetPackageVersion }}
+      release-version: ${{ steps.minver.outputs.SemVer2 }}
+      source-sha: ${{ steps.minver.outputs.GitCommitId }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout source
+        uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.sourceRef }}
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Setup .NET (With cache)
+      - name: Setup .NET
         uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: |
@@ -27,48 +61,165 @@ jobs:
           cache: true
           cache-dependency-path: |
             **/Directory.Packages.props
-            **/*.slnx
             **/*.csproj
             **/global.json
             **/nuget.config
 
-      - name: Resolve the stable release version from MinVer
-        id: minver
-        shell: pwsh
+      - name: Resolve and validate the release version
+        id: release-version
+        env:
+          VERSION_BUMP: ${{ inputs.bump }}
+          RELEASE_CHANNEL: ${{ inputs.channel }}
         run: |
-          $version = dotnet msbuild build/_build.csproj -restore -target:MinVer -getProperty:PackageVersion -nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($version -notmatch '^(\d+\.\d+\.\d+)(?:-.*)?$') { throw "Unexpected MinVer output $version" }
-          # Main publishes a stable package and creates the corresponding Git tag.
-          "MinVerVersionOverride=$($Matches[1])" >> $env:GITHUB_ENV
-          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+          $version = ./.github/scripts/Get-ReleaseVersion.ps1 -Bump $env:VERSION_BUMP -Channel $env:RELEASE_CHANNEL
+          git tag $version
+          if ($LASTEXITCODE) { throw "Could not stage local tag $version." }
 
-      - name: 'Run: Test, Deploy'
-        run: ./build.cmd Test Deploy
-        env:
-          NuGetApiKey: ${{ secrets.NUGET_API_KEY }}
-      - name: 'Publish: output'
-        uses: actions/upload-artifact@v7
+          $project = 'src/XamlLEDControl.WPF/XamlLEDControl.WPF.csproj'
+          dotnet restore $project
+          if ($LASTEXITCODE) { throw 'Could not restore MinVer.' }
+          $resolved = dotnet msbuild $project -nologo -target:MinVer -getProperty:MinVerVersion -verbosity:quiet
+          if ($LASTEXITCODE -or $resolved -cne $version) { throw "MinVer resolved $resolved instead of $version." }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Stamp release version with MinVer
+        id: minver
+        uses: reactiveui/actions-common/.github/actions/minver@328a9bc8c0403e44969e5283389622094ceddd16
         with:
-          name: output
-          path: output
+          tag-prefix: ''
+          version-override: ${{ steps.release-version.outputs.version }}
 
-      - name: Changelog
-        uses: glennawatson/ChangeLog@v1.1
-        id: changelog
+      - name: Build
+        run: dotnet build $env:SOLUTION --configuration $env:CONFIGURATION -warnaserror
 
-      - name: Create Release
-        uses: actions/create-release@v1.1.4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
-        with:
-          tag_name: ${{ steps.minver.outputs.version }}
-          release_name: ${{ steps.minver.outputs.version }}
-          body: |
-            ${{ steps.changelog.outputs.commitLog }}
+      - name: Test the release build
+        run: >-
+          dotnet test --solution $env:SOLUTION --configuration $env:CONFIGURATION
+          --no-build --max-parallel-test-modules 2 --coverage --coverage-output-format cobertura
+
       - name: Upload coverage reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: TestResults/*.cobertura.xml
+
+      - name: Pack unsigned NuGet packages
+        run: |
+          # The assemblies already contain embedded PDBs.
+          dotnet pack $env:SOLUTION --configuration $env:CONFIGURATION --no-build --no-restore -p:IncludeSymbols=false --output packages
+
+      - name: Verify unsigned package layout
+        env:
+          PACKAGE_VERSION: ${{ steps.minver.outputs.NuGetPackageVersion }}
+        run: ./.github/scripts/ReleasePackages.ps1 -Directory packages -Version $env:PACKAGE_VERSION
+
+      - name: Upload unsigned packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-nuget
+          retention-days: 1
+          path: packages/*.nupkg
+          if-no-files-found: error
+
+  sign:
+    needs: release
+    runs-on: windows-latest
+    environment: release
+    steps:
+      - name: Checkout release workflow scripts
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Download unsigned packages
+        uses: actions/download-artifact@v8
+        with:
+          name: unsigned-nuget
+          path: signed
+
+      - name: Setup .NET for signing
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Install SafeSign
+        run: dotnet tool install SafeSign --version 1.5.0 --tool-path "$env:RUNNER_TEMP/safesign"
+
+      - name: Sign and verify assemblies and packages
+        env:
+          PACKAGE_VERSION: ${{ needs.release.outputs.package-version }}
+          CERTUM_USER_ID: ${{ secrets.CERTUM_USER_ID }}
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+          CERTUM_CERT_FINGERPRINT: ${{ secrets.CERTUM_CERT_FINGERPRINT }}
+        run: >-
+          ./.github/scripts/ReleasePackages.ps1
+          -Directory signed -Version $env:PACKAGE_VERSION -SafeSign "$env:RUNNER_TEMP/safesign/safesign.exe"
+
+      - name: Upload verified signed packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-nuget
+          path: |
+            signed/XamlLEDControl.Avalonia.${{ needs.release.outputs.package-version }}.nupkg
+            signed/XamlLEDControl.WinUI.${{ needs.release.outputs.package-version }}.nupkg
+            signed/XamlLEDControl.WPF.${{ needs.release.outputs.package-version }}.nupkg
+          if-no-files-found: error
+
+  publish-nuget:
+    needs: sign
+    if: ${{ !inputs.signing_only }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - name: Download signed packages
+        uses: actions/download-artifact@v8
+        with:
+          name: signed-nuget
+          path: signed
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: NuGet login (OIDC trusted publishing)
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to NuGet
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          packages=(signed/*.nupkg)
+          [ "${#packages[@]}" -eq 3 ] || { echo "::error::Expected three verified packages."; exit 1; }
+
+          for pkg in "${packages[@]}"; do
+            dotnet nuget push "$pkg" \
+              --source https://api.nuget.org/v3/index.json \
+              --api-key "$NUGET_API_KEY"
+          done
+
+  create-release:
+    needs: [release, publish-nuget]
+    if: ${{ !inputs.signing_only }}
+    permissions:
+      contents: write
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@328a9bc8c0403e44969e5283389622094ceddd16
+    with:
+      version: ${{ needs.release.outputs.release-version }}
+      tag: ${{ needs.release.outputs.release-version }}
+      target: ${{ needs.release.outputs.source-sha }}
+      prerelease: ${{ inputs.channel != 'none' }}
+      artifactName: signed-nuget

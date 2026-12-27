@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480">
+<title>XamlLED for WPF, Avalonia and WinUI 3</title>
+<defs>
+<radialGradient id="jade" cx="44%" cy="39%" r="62%"><stop offset="0%" stop-color="#f1fff7" stop-opacity="1"/><stop offset="25%" stop-color="#9affcd" stop-opacity="1"/><stop offset="50%" stop-color="#18f49b" stop-opacity="1"/><stop offset="75%" stop-color="#00bb80" stop-opacity="1"/><stop offset="100%" stop-color="#00674e" stop-opacity="1"/></radialGradient>
+<radialGradient id="jadeglow" ><stop offset="0%" stop-color="#18f49b" stop-opacity="0.9"/><stop offset="50%" stop-color="#18f49b" stop-opacity="0.38"/><stop offset="100%" stop-color="#18f49b" stop-opacity="0"/></radialGradient>
+<linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.04"/></linearGradient>
+<linearGradient id="tile" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#20334e" stop-opacity="1"/><stop offset="100%" stop-color="#091627" stop-opacity="1"/></linearGradient>
+<radialGradient id="coral" cx="44%" cy="39%" r="62%"><stop offset="0%" stop-color="#fff1c8" stop-opacity="1"/><stop offset="25%" stop-color="#ffb591" stop-opacity="1"/><stop offset="50%" stop-color="#ff615f" stop-opacity="1"/><stop offset="75%" stop-color="#e53553" stop-opacity="1"/><stop offset="100%" stop-color="#890e3c" stop-opacity="1"/></radialGradient>
+<radialGradient id="coralglow" ><stop offset="0%" stop-color="#ff615f" stop-opacity="0.9"/><stop offset="50%" stop-color="#ff615f" stop-opacity="0.38"/><stop offset="100%" stop-color="#ff615f" stop-opacity="0"/></radialGradient>
+<radialGradient id="gold" cx="44%" cy="39%" r="62%"><stop offset="0%" stop-color="#ffffdb" stop-opacity="1"/><stop offset="25%" stop-color="#ffef91" stop-opacity="1"/><stop offset="50%" stop-color="#ffc231" stop-opacity="1"/><stop offset="75%" stop-color="#fb8804" stop-opacity="1"/><stop offset="100%" stop-color="#a5440a" stop-opacity="1"/></radialGradient>
+<radialGradient id="goldglow" ><stop offset="0%" stop-color="#ffc231" stop-opacity="0.9"/><stop offset="50%" stop-color="#ffc231" stop-opacity="0.38"/><stop offset="100%" stop-color="#ffc231" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eefaff" stop-opacity="1"/><stop offset="33%" stop-color="#65788f" stop-opacity="1"/><stop offset="67%" stop-color="#273856" stop-opacity="1"/><stop offset="100%" stop-color="#8ba7be" stop-opacity="1"/></linearGradient>
+<linearGradient id="panel" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#334964" stop-opacity="1"/><stop offset="50%" stop-color="#15243c" stop-opacity="1"/><stop offset="100%" stop-color="#0b1529" stop-opacity="1"/></linearGradient>
+<radialGradient id="shadow" ><stop offset="0%" stop-color="#040f24" stop-opacity="0.6"/><stop offset="100%" stop-color="#040f24" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1600" height="480" fill="#0b1629"/>
+<g fill="none" stroke="#28435a" stroke-width="3">
+<path d="M790 0 v30 l150 150 h300 l135 135 v200" />
+<circle cx="790" cy="30" r="6" fill="#0b1629"/>
+<path d="M1600 30 h-85 l-260 260 h-250 l-200 200"/>
+<circle cx="1515" cy="30" r="5" fill="#0b1629"/>
+<path d="M845 0 v50 l150 150 h300 l135 135 v200" />
+<circle cx="845" cy="50" r="6" fill="#0b1629"/>
+<path d="M1600 64 h-85 l-260 260 h-250 l-200 200"/>
+<circle cx="1515" cy="64" r="5" fill="#0b1629"/>
+<path d="M900 0 v70 l150 150 h300 l135 135 v200" />
+<circle cx="900" cy="70" r="6" fill="#0b1629"/>
+<path d="M1600 98 h-85 l-260 260 h-250 l-200 200"/>
+<circle cx="1515" cy="98" r="5" fill="#0b1629"/>
+<path d="M955 0 v90 l150 150 h300 l135 135 v200" />
+<circle cx="955" cy="90" r="6" fill="#0b1629"/>
+<path d="M1600 132 h-85 l-260 260 h-250 l-200 200"/>
+<circle cx="1515" cy="132" r="5" fill="#0b1629"/>
+<path d="M1010 0 v110 l150 150 h300 l135 135 v200" />
+<circle cx="1010" cy="110" r="6" fill="#0b1629"/>
+<path d="M1600 166 h-85 l-260 260 h-250 l-200 200"/>
+<circle cx="1515" cy="166" r="5" fill="#0b1629"/>
+</g>
+<g transform="translate(74 131) scale(.755)">
+<g transform="translate(0 0) scale(.32)">
+<rect x="8" y="8" width="496" height="496" rx="118" fill="url(#tile)" stroke="#415571" stroke-width="6"/>
+<g transform="translate(256 256)">
+<circle r="190" fill="url(#jadeglow)"/>
+<path d="M-110 -111 L-206 0 L-110 111 M110 -111 L206 0 L110 111" stroke="#eef6ff" stroke-width="41" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle r="104" fill="#0c2936"/>
+<circle r="92" fill="url(#jade)"/>
+<ellipse cx="-9" cy="-44" rx="62" ry="37" fill="url(#glass)" transform="rotate(-12)"/>
+<path d="M-58 52 Q0 105 58 52 Q0 88 -58 52" fill="#fff" opacity=".52"/>
+</g>
+</g>
+<g transform="translate(198 17) scale(1.5)">
+<g fill="none" stroke-width="13" stroke-linejoin="round">
+<path stroke="#eef6ff" d="M3 4 L60 84 M60 4 L3 84 M121 26 V83 M121 54 A24 25 0 1 0 73 54 A24 25 0 1 0 121 54 M145 25 V83 M145 49 C145 21 186 20 186 46 V83 M186 49 C186 21 227 20 227 46 V83 M250 0 V83"/>
+<path stroke="#4ef2bd" stroke-width="15" d="M278 3 V76 H322 M385 11 H341 V76 H386 M341 43 H382 M408 11 H426 C474 11 474 76 426 76 H408 Z"/>
+</g>
+</g>
+</g>
+<text x="85" y="330" font-family="Segoe UI" font-size="39" font-weight="600" fill="#eef6ff">WPF   ·   Avalonia   ·   WinUI 3</text>
+<g transform="translate(1160 233) rotate(-13)">
+<ellipse cy="57" rx="440" ry="193" fill="url(#shadow)"/>
+<rect x="-373" y="-119" width="746" height="280" rx="140" fill="#060e1b"/>
+<rect x="-373" y="-140" width="746" height="280" rx="140" fill="url(#panel)" stroke="url(#rim)" stroke-width="4"/>
+<g transform="translate(-230 0)">
+<circle r="110" fill="#061224"/>
+<circle r="106" fill="url(#rim)"/>
+<circle r="99" fill="#051223"/>
+<circle r="160" fill="url(#coralglow)"/>
+<circle r="92" fill="url(#coral)"/>
+<ellipse cx="-9" cy="-44" rx="62" ry="37" fill="url(#glass)" transform="rotate(-12)"/>
+<path d="M-58 52 Q0 105 58 52 Q0 88 -58 52" fill="#fff" opacity=".52"/>
+</g>
+<g transform="translate(0 0)">
+<circle r="110" fill="#061224"/>
+<circle r="106" fill="url(#rim)"/>
+<circle r="99" fill="#051223"/>
+<circle r="160" fill="url(#goldglow)"/>
+<circle r="92" fill="url(#gold)"/>
+<ellipse cx="-9" cy="-44" rx="62" ry="37" fill="url(#glass)" transform="rotate(-12)"/>
+<path d="M-58 52 Q0 105 58 52 Q0 88 -58 52" fill="#fff" opacity=".52"/>
+</g>
+<g transform="translate(230 0)">
+<circle r="110" fill="#061224"/>
+<circle r="106" fill="url(#rim)"/>
+<circle r="99" fill="#051223"/>
+<circle r="160" fill="url(#jadeglow)"/>
+<circle r="92" fill="url(#jade)"/>
+<ellipse cx="-9" cy="-44" rx="62" ry="37" fill="url(#glass)" transform="rotate(-12)"/>
+<path d="M-58 52 Q0 105 58 52 Q0 88 -58 52" fill="#fff" opacity=".52"/>
+</g>
+</g>
+</svg>

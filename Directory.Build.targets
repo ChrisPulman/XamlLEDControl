@@ -1,0 +1,14 @@
+<Project>
+  <!-- NuGet renders Markdown images from approved hosts. GitHub also supports a themed picture. -->
+  <Target Name="PreparePackageReadme" BeforeTargets="_GetPackageFiles" Condition="'$(IsPackable)' == 'true'">
+    <PropertyGroup>
+      <_ReadmeSource>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)README.md'))</_ReadmeSource>
+      <_PackageMarkdown>$([System.Text.RegularExpressions.Regex]::Replace($(_ReadmeSource), '(?s)&lt;picture&gt;.*?&lt;/picture&gt;', '![XamlLED for WPF, Avalonia and WinUI 3](https://raw.githubusercontent.com/ChrisPulman/XamlLEDControl/main/Images/Branding/hero-light.png)'))</_PackageMarkdown>
+      <_ReadmePath>$(BaseIntermediateOutputPath)$(Configuration)\$(PackageReadmeFile)</_ReadmePath>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_ReadmePath)" Lines="$(_PackageMarkdown)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <None Include="$(_ReadmePath)" Pack="true" PackagePath="\" />
+    </ItemGroup>
+  </Target>
+</Project>

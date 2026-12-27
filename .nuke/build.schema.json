@@ -34,7 +34,6 @@
       "enum": [
         "Clean",
         "Compile",
-        "Deploy",
         "Pack",
         "Print",
         "Restore",
@@ -115,10 +114,6 @@
         "Configuration": {
           "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)",
           "$ref": "#/definitions/Configuration"
-        },
-        "NuGetApiKey": {
-          "type": "string",
-          "default": "Secrets must be entered via 'nuke :secrets [profile]'"
         },
         "Solution": {
           "type": "string",
