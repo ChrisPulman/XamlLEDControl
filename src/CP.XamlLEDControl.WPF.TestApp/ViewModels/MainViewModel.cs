@@ -1,10 +1,6 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
-using CrissCross;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
@@ -13,8 +9,8 @@ namespace CP.XamlLEDControl.WPF;
 /// <summary>
 /// MainViewModel.
 /// </summary>
-/// <seealso cref="RxObject" />
-public partial class MainViewModel : RxObject
+/// <seealso cref="ReactiveObject" />
+public partial class MainViewModel : ReactiveObject
 {
     [Reactive]
     private bool _isTrue;
@@ -25,37 +21,20 @@ public partial class MainViewModel : RxObject
     [Reactive]
     private int _activeLed;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MainViewModel"/> class.
-    /// </summary>
-    public MainViewModel() =>
-        this.BuildComplete(() => Observable.Interval(TimeSpan.FromSeconds(1))
-            .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(_ => Toggle())
-            .DisposeWith(Disposables));
-
-    /// <summary>
-    /// Gets the toggle command.
-    /// </summary>
-    /// <value>
-    /// The toggle command.
-    /// </value>
+    /// <summary>Advances the sample indicators.</summary>
     [ReactiveCommand]
-    private void Toggle()
+    public void Toggle()
     {
         IsTrue = !IsTrue;
         if (IsChecked)
         {
+            ActiveLed = -1;
             ClusterIsTrue = !ClusterIsTrue;
         }
         else
         {
             ClusterIsTrue = false;
-            ActiveLed++;
-            if (ActiveLed > 4)
-            {
-                ActiveLed = 0;
-            }
+            ActiveLed = ActiveLed is < 0 or >= 4 ? 0 : ActiveLed + 1;
         }
     }
 }

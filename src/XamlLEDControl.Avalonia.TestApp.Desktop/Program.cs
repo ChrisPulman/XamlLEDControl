@@ -1,10 +1,8 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System;
-
 using Avalonia;
-using ReactiveUI.Avalonia;
 
 namespace XamlLEDControl.Avalonia.TestApp.Desktop;
 
@@ -22,6 +20,5 @@ internal static class Program
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
-            .LogToTrace()
-            .UseReactiveUI();
+            .LogToTrace();
 }
