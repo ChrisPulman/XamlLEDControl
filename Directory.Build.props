@@ -1,14 +1,14 @@
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Authors>Chris Pulman</Authors>
-    <Description>Xaml LED Control.</Description>
+    <Description>Display a status light or a selectable cluster of LEDs with custom colors, labels and opacity transitions.</Description>
     <Copyright>Copyright © https://github.com/ChrisPulman $([System.DateTime]::Now.ToString(yyyy))</Copyright>
     <IsTestProject>$(MSBuildProjectName.Contains('Tests'))</IsTestProject>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <LangVersion>latest</LangVersion>
     <Company>ChrisPulman</Company>
     <Nullable>enable</Nullable>
-    <PackageIcon>logo.png</PackageIcon>
+    <PackageIcon>xamlled.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>Added WinUI 3 and updated WPF and Avalonia support for .NET 10 and 11.</PackageReleaseNotes>
     <PackageTags>led;control;wpf;avalonia;winui;net</PackageTags>
@@ -33,9 +33,8 @@
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)Images\logo.png" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)Images\Branding\$(PackageIcon)" Pack="true" PackagePath="\" />
     <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="LICENSE" />
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\"/>
   </ItemGroup>
   
   <ItemGroup>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1384" height="270" viewBox="0 0 1384 270">
+<title>XamlLED</title>
+<defs>
+<radialGradient id="jade" cx="44%" cy="39%" r="62%"><stop offset="0%" stop-color="#f1fff7" stop-opacity="1"/><stop offset="25%" stop-color="#9affcd" stop-opacity="1"/><stop offset="50%" stop-color="#18f49b" stop-opacity="1"/><stop offset="75%" stop-color="#00bb80" stop-opacity="1"/><stop offset="100%" stop-color="#00674e" stop-opacity="1"/></radialGradient>
+<radialGradient id="jadeglow" ><stop offset="0%" stop-color="#18f49b" stop-opacity="0.9"/><stop offset="50%" stop-color="#18f49b" stop-opacity="0.38"/><stop offset="100%" stop-color="#18f49b" stop-opacity="0"/></radialGradient>
+<linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.04"/></linearGradient>
+<linearGradient id="tile" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#20334e" stop-opacity="1"/><stop offset="100%" stop-color="#091627" stop-opacity="1"/></linearGradient>
+</defs>
+<g transform="translate(15 12) scale(1.5)">
+<g transform="translate(0 0) scale(.32)">
+<rect x="8" y="8" width="496" height="496" rx="118" fill="url(#tile)" stroke="#415571" stroke-width="6"/>
+<g transform="translate(256 256)">
+<circle r="190" fill="url(#jadeglow)"/>
+<path d="M-110 -111 L-206 0 L-110 111 M110 -111 L206 0 L110 111" stroke="#eef6ff" stroke-width="41" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle r="104" fill="#0c2936"/>
+<circle r="92" fill="url(#jade)"/>
+<ellipse cx="-9" cy="-44" rx="62" ry="37" fill="url(#glass)" transform="rotate(-12)"/>
+<path d="M-58 52 Q0 105 58 52 Q0 88 -58 52" fill="#fff" opacity=".52"/>
+</g>
+</g>
+<g transform="translate(198 17) scale(1.5)">
+<g fill="none" stroke-width="13" stroke-linejoin="round">
+<path stroke="#eef6ff" d="M3 4 L60 84 M60 4 L3 84 M121 26 V83 M121 54 A24 25 0 1 0 73 54 A24 25 0 1 0 121 54 M145 25 V83 M145 49 C145 21 186 20 186 46 V83 M186 49 C186 21 227 20 227 46 V83 M250 0 V83"/>
+<path stroke="#4ef2bd" stroke-width="15" d="M278 3 V76 H322 M385 11 H341 V76 H386 M341 43 H382 M408 11 H426 C474 11 474 76 426 76 H408 Z"/>
+</g>
+</g>
+</g>
+</svg>
