@@ -7,7 +7,7 @@
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
     <!-- Avalonia 12 requires modern .NET. Keep Framework consumers on the latest compatible release. -->
-    <PackageVersion Update="Avalonia" Version="11.3.24" Condition="$(TargetFramework.StartsWith('net4'))" />
+    <PackageVersion Update="Avalonia" Version="12.2.2" Condition="$(TargetFramework.StartsWith('net4'))" />
     <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
