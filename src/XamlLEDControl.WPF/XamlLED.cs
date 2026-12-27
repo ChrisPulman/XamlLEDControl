@@ -1,4 +1,4 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.ComponentModel;
@@ -54,7 +54,8 @@ public class XamlLED : ContentControl
                 BindsTwoWayByDefault = true,
                 DefaultValue = new List<Color>([Colors.Green]),
                 PropertyChangedCallback = LedOnColorsChanged,
-            });
+            },
+            value => value is List<Color>);
 
     /// <summary>
     /// The leds off property.
@@ -69,7 +70,8 @@ public class XamlLED : ContentControl
                 BindsTwoWayByDefault = true,
                 DefaultValue = new List<Color>([Colors.Red]),
                 PropertyChangedCallback = LedOffColorsChanged,
-            });
+            },
+            value => value is List<Color>);
 
     /// <summary>
     /// The off opacity property.
@@ -79,7 +81,8 @@ public class XamlLED : ContentControl
             nameof(OffOpacity),
             typeof(double),
             typeof(XamlLED),
-            new PropertyMetadata(0.4, OffOpacityChanged));
+            new PropertyMetadata(0.4, StateChanged),
+            value => value is double number && number >= 0 && number <= 1);
 
     /// <summary>
     /// The active led property.
@@ -93,7 +96,7 @@ public class XamlLED : ContentControl
             {
                 BindsTwoWayByDefault = true,
                 DefaultValue = -1,
-                PropertyChangedCallback = ActiveLedChanged
+                PropertyChangedCallback = StateChanged
             });
 
     /// <summary>
@@ -124,7 +127,8 @@ public class XamlLED : ContentControl
             nameof(LEDSize),
             typeof(double),
             typeof(XamlLED),
-            new PropertyMetadata(40d, LedSizeChange));
+            new PropertyMetadata(40d, LedSizeChange),
+            IsNonNegativeFinite);
 
     /// <summary>
     /// The default on color property.
@@ -172,7 +176,8 @@ public class XamlLED : ContentControl
             nameof(AnimationDurationSeconds),
             typeof(double),
             typeof(XamlLED),
-            new PropertyMetadata(0.1));
+            new PropertyMetadata(0.1, StateChanged),
+            value => value is double seconds && seconds >= 0 && seconds < TimeSpan.MaxValue.TotalSeconds);
 
     /// <summary>
     /// Spacing (margin) around each LED element.
@@ -182,7 +187,8 @@ public class XamlLED : ContentControl
             nameof(LedSpacing),
             typeof(double),
             typeof(XamlLED),
-            new PropertyMetadata(2d, LedSpacingChanged));
+            new PropertyMetadata(2d, LedSpacingChanged),
+            IsNonNegativeFinite);
 
     private readonly List<Shape> _leds = [];
     private readonly TextBlock _LedText = new();
@@ -215,6 +221,7 @@ public class XamlLED : ContentControl
         _LedText.FontWeight = FontWeight;
         _LedText.FontSize = FontSize;
         _LedText.FontFamily = FontFamily;
+        _LedText.FontStyle = FontStyle;
         _LedText.Margin = new Thickness(5);
 
         Grid.SetRow(_LedText, 1);
@@ -222,7 +229,9 @@ public class XamlLED : ContentControl
         Grid.SetColumnSpan(_LedText, 1);
         Grid.SetRowSpan(_LedText, 1);
         _layoutRoot.Children.Add(_LedText);
-        Loaded += LoadLeds;
+        SetCurrentValue(LedOnColorsProperty, new List<Color> { DefaultOnColor });
+        SetCurrentValue(LedOffColorsProperty, new List<Color> { DefaultOffColor });
+        Loaded += (_, _) => LoadLeds();
     }
 
     /// <summary>
@@ -294,11 +303,7 @@ public class XamlLED : ContentControl
     public Color DefaultOnColor
     {
         get => (Color)GetValue(DefaultOnColorProperty);
-        set
-        {
-            SetValue(DefaultOnColorProperty, value);
-            LedOnColors = new List<Color>([value]);
-        }
+        set => SetValue(DefaultOnColorProperty, value);
     }
 
     /// <summary>
@@ -324,11 +329,7 @@ public class XamlLED : ContentControl
     public Color DefaultOffColor
     {
         get => (Color)GetValue(DefaultOffColorProperty);
-        set
-        {
-            SetValue(DefaultOffColorProperty, value);
-            LedOffColors = new List<Color>([value]);
-        }
+        set => SetValue(DefaultOffColorProperty, value);
     }
 
     /// <summary>
@@ -455,7 +456,7 @@ public class XamlLED : ContentControl
     {
         if (d is XamlLED led)
         {
-            led.LoadLeds(d, null!);
+            led.LoadLeds();
         }
     }
 
@@ -534,93 +535,53 @@ public class XamlLED : ContentControl
 
     private static void IsTruePropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is XamlLED led && e.NewValue is bool isTrue && led.LedOnColors.Count == led.LedOffColors.Count)
+        var led = (XamlLED)d;
+        if (led.ActiveLed == -1)
         {
-            led.ActiveLed = -1;
-            if (isTrue)
-            {
-                led.On();
-            }
-            else
-            {
-                led.Off();
-            }
+            led.UpdateState();
+        }
+        else
+        {
+            // Preserve the consumer's binding when switching back to boolean mode.
+            led.SetCurrentValue(ActiveLedProperty, -1);
         }
     }
 
-    private static void OffOpacityChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is XamlLED led)
-        {
-            // Re-apply current state to update opacities
-            if (led.ActiveLed > -1)
-            {
-                led.Off();
-                led.On();
-            }
-            else if (led.LedOnColors.Count == led.LedOffColors.Count)
-            {
-                // No change for single LED mode; ensure visuals reflect current state
-                if (led.IsTrue)
-                {
-                    led.On();
-                }
-                else
-                {
-                    led.Off();
-                }
-            }
-        }
-    }
+    private static void StateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((XamlLED)d).UpdateState();
 
     private static void IsSquareChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is XamlLED led)
         {
-            led.LoadLeds(d, null!);
+            led.LoadLeds();
         }
     }
 
     private static void LedOnColorsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is XamlLED led)
+        if (e.NewValue is Color color)
         {
-            if (e.NewValue is List<Color>)
-            {
-                led.LoadLeds(d, null!);
-            }
-            else if (e.NewValue is Color color)
-            {
-                led.LedOnColors = [color];
-                led.LoadLeds(d, null!);
-            }
+            d.SetCurrentValue(LedOnColorsProperty, new List<Color> { color });
+        }
+        else
+        {
+            ((XamlLED)d).LoadLeds();
         }
     }
 
     private static void LedOffColorsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is XamlLED led)
+        if (e.NewValue is Color color)
         {
-            if (e.NewValue is List<Color>)
-            {
-                led.LoadLeds(d, null!);
-            }
-            else if (e.NewValue is Color color)
-            {
-                led.LedOffColors = [color];
-                led.LoadLeds(d, null!);
-            }
+            d.SetCurrentValue(LedOffColorsProperty, new List<Color> { color });
+        }
+        else
+        {
+            ((XamlLED)d).UpdateState();
         }
     }
 
-    private static void ActiveLedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is XamlLED led && e.NewValue is int)
-        {
-            led.Off();
-            led.On();
-        }
-    }
+    private static bool IsNonNegativeFinite(object value) => value is double number && number >= 0 && !double.IsInfinity(number);
 
     private static RadialGradientBrush GetLedColor(Color color) => new(
             [
@@ -635,13 +596,14 @@ public class XamlLED : ContentControl
         RadiusY = 0.5d
     };
 
-    private void LoadLeds(object sender, RoutedEventArgs e)
+    private void LoadLeds()
     {
         _LedText.Text = Text;
         _LedText.Foreground = Foreground;
         _LedText.FontWeight = FontWeight;
         _LedText.FontSize = FontSize;
         _LedText.FontFamily = FontFamily;
+        _LedText.FontStyle = FontStyle;
 
         _ledStackPanel.Orientation = LedOrientation;
         _ledStackPanel.Children.Clear();
@@ -702,78 +664,25 @@ public class XamlLED : ContentControl
             }
         }
 
-        if (ActiveLed == -1 && LedOnColors.Count == LedOffColors.Count)
-        {
-            if (IsTrue)
-            {
-                On();
-            }
-            else
-            {
-                Off();
-            }
-        }
-
-        if (ActiveLed > -1)
-        {
-            On();
-        }
+        UpdateState();
     }
 
-    private void On()
+    private void UpdateState()
     {
-        if (ActiveLed == -1 && LedOffColors.Count == LedOnColors.Count)
+        var booleanMode = ActiveLed == -1 && LedOffColors.Count == LedOnColors.Count;
+        for (var i = 0; i < _leds.Count; i++)
         {
-            for (var i = 0; i < _leds.Count; i++)
+            var shape = _leds[i];
+            var color = booleanMode && !IsTrue ? LedOffColors[i] : LedOnColors[i];
+            var opacity = booleanMode || ActiveLed == i + 1 ? 1d : OffOpacity;
+            var previous = shape.Fill.Opacity;
+            var brush = GetLedColor(color);
+            brush.Opacity = opacity;
+            shape.Fill = brush;
+            if (!booleanMode && AnimationDurationSeconds > 0 && previous != opacity)
             {
-                _leds[i].Fill = GetLedColor(LedOnColors[i]);
-            }
-        }
-        else
-        {
-            var animation = new DoubleAnimation
-            {
-                From = OffOpacity,
-                To = 1.0d,
-                Duration = new Duration(TimeSpan.FromSeconds(AnimationDurationSeconds)),
-                AutoReverse = false
-            };
-
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                if ((ActiveLed - 1 == i) && (_leds[i].Fill.Opacity < 1.0))
-                {
-                    _leds[i].Fill.BeginAnimation(Brush.OpacityProperty, animation);
-                }
-            }
-        }
-    }
-
-    private void Off()
-    {
-        if (ActiveLed == -1 && LedOffColors.Count == LedOnColors.Count)
-        {
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                _leds[i].Fill = GetLedColor(LedOffColors[i]);
-            }
-        }
-        else
-        {
-            var animation = new DoubleAnimation
-            {
-                From = 1.0d,
-                To = OffOpacity,
-                Duration = new Duration(TimeSpan.FromSeconds(AnimationDurationSeconds)),
-                AutoReverse = false
-            };
-
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                if ((ActiveLed - 1 != i) && (_leds[i].Fill.Opacity > OffOpacity))
-                {
-                    _leds[i].Fill.BeginAnimation(Brush.OpacityProperty, animation);
-                }
+                var duration = TimeSpan.FromSeconds(AnimationDurationSeconds);
+                brush.BeginAnimation(Brush.OpacityProperty, new DoubleAnimation(previous, opacity, duration) { FillBehavior = FillBehavior.Stop });
             }
         }
     }

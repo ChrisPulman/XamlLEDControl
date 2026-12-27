@@ -1,9 +1,7 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using CrissCross;
 using CrissCross.WPF.UI.Appearance;
-using ReactiveUI;
 
 namespace CP.XamlLEDControl.WPF.TestApp;
 
@@ -17,8 +15,8 @@ public partial class MainWindow
     /// </summary>
     public MainWindow()
     {
-        SystemThemeWatcher.Watch(this);
         InitializeComponent();
-        this.WhenActivated(d => this.NavigateToView<MainViewModel>());
+        SystemThemeWatcher.Watch(this);
+        Closing += (_, _) => SystemThemeWatcher.UnWatch(this);
     }
 }

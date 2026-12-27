@@ -6,7 +6,9 @@
         xmlns:views="clr-namespace:XamlLEDControl.Avalonia.TestApp.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="XamlLEDControl.Avalonia.TestApp.Views.MainWindow"
+        Width="800" Height="450"
         Icon="/Assets/avalonia-logo.ico"
-        Title="XamlLEDControl.Avalonia.TestApp">
-        <views:MainView />
+        x:DataType="vm:MainViewModel"
+        Title="{Binding Title}">
+        <views:MainView Margin="12" />
 </Window>

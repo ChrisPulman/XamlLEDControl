@@ -1,26 +1,15 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net462;net47;net471;net472;net48;net481;net10.0;net11.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Compact XAML helper names contain control characters illegal in Cobertura XML. -->
+    <AvaloniaXamlIlCompactHelperNames>false</AvaloniaXamlIlCompactHelperNames>
     <RootNamespace>CP.XamlLEDControl.Avalonia</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="XamlLED.axaml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
-    <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.6" />
-    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
-    <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="Avalonia.Diagnostics" Version="$(AvaloniaVersion)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="XamlLED.axaml.cs">
-      <DependentUpon>XamlLED.axaml</DependentUpon>
-    </Compile>
+    <PackageReference Include="Avalonia" />
   </ItemGroup>
 </Project>

@@ -26,7 +26,6 @@
                 x:Name="led1"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                ActiveLed="1"
                 DefaultOnColor="Blue"
                 FontSize="22"
                 IsSquare="True"
@@ -56,6 +55,7 @@
             <Button
                 Width="100"
                 Height="100"
+                Content="Toggle"
                 Click="Button_Click" />
         </StackPanel>
 

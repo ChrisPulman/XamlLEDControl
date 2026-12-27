@@ -1,7 +1,6 @@
-﻿// Copyright (c) Chris Pulman. All rights reserved.
+// Copyright (c) Chris Pulman. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -33,11 +32,7 @@ public partial class MainView : UserControl
         else
         {
             led.IsTrue = false;
-            led.ActiveLed++;
-            if (led.ActiveLed > 4)
-            {
-                led.ActiveLed = 0;
-            }
+            led.ActiveLed = led.ActiveLed < 0 || led.ActiveLed >= led.LedOnColors.Count ? 0 : led.ActiveLed + 1;
         }
 
         led1.IsTrue = !led1.IsTrue;

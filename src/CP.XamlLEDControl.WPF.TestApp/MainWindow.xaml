@@ -1,14 +1,18 @@
-﻿<ui:FluentNavigationWindow
+<ui:FluentWindow
     x:Class="CP.XamlLEDControl.WPF.TestApp.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="clr-namespace:CP.XamlLEDControl.WPF"
+    xmlns:views="clr-namespace:CP.XamlLEDControl.WPF.TestApp.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="https://github.com/reactivemarbles/CrissCross.ui"
     x:Name="mainWindow"
-    Title="MainWindow"
+    Title="XamlLEDControl for WPF"
     Width="800"
     Height="450"
-    x:TypeArguments="local:MainWindowViewModel"
-    mc:Ignorable="d" />
+    mc:Ignorable="d">
+    <DockPanel>
+        <ui:TitleBar DockPanel.Dock="Top" Title="{Binding Title, ElementName=mainWindow}" />
+        <views:MainView Margin="12" />
+    </DockPanel>
+</ui:FluentWindow>
