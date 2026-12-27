@@ -4,12 +4,9 @@
 
 using System;
 using System.Reflection;
-using CP.BuildTools;
 using Nuke.Common;
-using Nuke.Common.Git;
 using Nuke.Common.IO;
 using Nuke.Common.ProjectModel;
-using Nuke.Common.Tooling;
 using Nuke.Common.Tools.DotNet;
 using Serilog;
 using static Nuke.Common.Tools.DotNet.DotNetTasks;
@@ -18,9 +15,7 @@ sealed partial class Build : NukeBuild
 {
     public static int Main() => Execute<Build>(x => x.Test);
 
-    [GitRepository] GitRepository Repository { get; set; }
     [Solution(GenerateProjects = true)] Solution Solution { get; set; }
-    [Parameter][Secret] string NuGetApiKey { get; set; }
     [Parameter("Configuration to build - Default is 'Debug' (local) or 'Release' (server)")]
     readonly Configuration Configuration = IsLocalBuild ? Configuration.Debug : Configuration.Release;
 
@@ -69,22 +64,4 @@ sealed partial class Build : NukeBuild
             .SetConfiguration(Configuration.ToString())
             .SetNoBuild(true)
             .SetOutputDirectory(PackagesDirectory)));
-
-    Target Deploy => _ => _
-        .DependsOn(Pack)
-        .Requires(() => NuGetApiKey)
-        .Executes(() =>
-        {
-            if (Repository.IsOnMainOrMasterBranch())
-            {
-                // NuGet handles matching symbol packages alongside the primary packages.
-                var packages = PackagesDirectory.GlobFiles($"*.{PackageVersion}.nupkg");
-                DotNetNuGetPush(settings => settings
-                    .SetSource(this.PublicNuGetSource())
-                    .SetSkipDuplicate(true)
-                    .SetApiKey(NuGetApiKey)
-                    .CombineWith(packages, (s, v) => s.SetTargetPath(v)),
-                    degreeOfParallelism: 5, completeOnFailure: true);
-            }
-        });
 }

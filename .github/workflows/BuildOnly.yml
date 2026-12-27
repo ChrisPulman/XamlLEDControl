@@ -2,8 +2,6 @@ name: BuildOnly
 
 on:
   push:
-    branches-ignore:
-      - main
 
 jobs:
   windows-latest:
