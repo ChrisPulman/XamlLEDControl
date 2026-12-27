@@ -68,21 +68,20 @@ if (!$Verify) {
     if ($PSCmdlet.ParameterSetName -eq 'Layout') { return }
 }
 
-$fingerprint = ($env:CERTUM_CERT_FINGERPRINT -replace '[:\s]', '').ToUpperInvariant()
+. "$PSScriptRoot/CertumInputs.ps1"
+$fingerprint = ((Format-CertumInput $env:CERTUM_CERT_FINGERPRINT) -replace '[:\s]', '').ToUpperInvariant()
 if ($fingerprint -cnotmatch '^[A-F0-9]{64}$') { throw 'CERTUM_CERT_FINGERPRINT must be a SHA-256 fingerprint.' }
 $signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
 if (!$signTool) { throw 'Windows SDK SignTool was not found.' }
 
 if (!$Verify) {
-    if ([string]::IsNullOrWhiteSpace($env:CERTUM_USER_ID) -or [string]::IsNullOrWhiteSpace($env:CERTUM_OTP_URI)) {
-        throw 'Set CERTUM_USER_ID and CERTUM_OTP_URI in the release environment.'
-    }
+    Set-CertumSigningInputs
     $env:CERTUM_CERT_FINGERPRINT = $fingerprint
-    $env:CERTUM_OTP_URI = $env:CERTUM_OTP_URI.Trim()
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::add-mask::$fingerprint" }
     # Specify the account explicitly so SafeSign never uses the Windows runner's USERNAME.
     # SafeSign signs the contained assemblies before signing the NuGet archive.
-    & $SafeSign sign @paths --provider certum --hash SHA256 --timestamp-url http://time.certum.pl --provider-option "email=$($env:CERTUM_USER_ID.Trim())"
+    & $SafeSign sign @paths --provider certum --hash SHA256 --timestamp-url http://time.certum.pl --provider-option "email=$env:CERTUM_USER_ID"
     if ($LASTEXITCODE) { throw 'Certum signing failed.' }
 }
 

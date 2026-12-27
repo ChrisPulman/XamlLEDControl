@@ -30,3 +30,13 @@ To check a downloaded `signed-nuget` artifact on Windows, extract the three pack
 ```
 
 Replace `2.0.6` with the release version. Verification requires no signing credentials.
+
+## Troubleshoot a SimplySign HTTP 401
+
+Check the account label diagnostic in **Sign and verify assemblies and packages**. It compares the enrollment label with `CERTUM_USER_ID` without printing either value. A label is descriptive and cannot prove that the key belongs to the account.
+
+- Use the registered email spelling. The script trims surrounding whitespace and removes invisible formatting marks. It rejects spaces inside the email.
+- Store the complete `otpauth://totp/...` enrollment URI in `CERTUM_OTP_URI`. A bare Base32 key uses SafeSign’s defaults of SHA256, six digits and 30 seconds. Check those settings against the enrollment. A one-time code expires and cannot replace the enrollment secret.
+- If the account differs or authentication still fails, verify the two secrets together in the GitHub `release` environment. Keep the enrollment URI and key out of logs and issues.
+
+Run a new **signing_only** dispatch from the updated workflow to check the correction without publishing.
