@@ -1,26 +1,23 @@
-// Copyright (c) Chris Pulman. All rights reserved.
-// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Collections.Generic;
 using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace CP.XamlLEDControl.WPF.TestApp.Views;
 
-/// <summary>
-/// Interaction logic for MainView.xaml.
-/// </summary>
+/// <summary>Interaction logic for MainView.xaml.</summary>
+[System.Diagnostics.DebuggerDisplay("{GetType().Name,nq}")]
 public partial class MainView
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MainView"/> class.
-    /// </summary>
+    /// <summary>Initializes a new instance of the <see cref="MainView"/> class.</summary>
     public MainView()
     {
         InitializeComponent();
-        led.LedOnColors = new List<Color>([Colors.Green, Colors.Red, Colors.Green, Colors.Red]);
-        led.LedOffColors = new List<Color>([Colors.DarkRed, Colors.DarkGreen, Colors.DarkRed, Colors.DarkGreen]);
+        led.LedOnColors = [Colors.Green, Colors.Red, Colors.Green, Colors.Red];
+        led.LedOffColors = [Colors.DarkRed, Colors.DarkGreen, Colors.DarkRed, Colors.DarkGreen];
 
         var model = new MainViewModel();
         DataContext = model;

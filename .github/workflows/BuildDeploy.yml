@@ -9,10 +9,8 @@ jobs:
   windows-latest:
     name: windows-latest
     runs-on: windows-latest
-    outputs:
-      nbgv: ${{ steps.nbgv.outputs.SemVer2 }}
-    
-    permissions: write-all
+    permissions:
+      contents: write
     environment:
       name: release
     steps:
@@ -29,17 +27,22 @@ jobs:
           cache: true
           cache-dependency-path: |
             **/Directory.Packages.props
-            **/*.sln
+            **/*.slnx
             **/*.csproj
             **/global.json
             **/nuget.config
 
-      - name: NBGV
-        id: nbgv
-        uses: dotnet/nbgv@master
-        with:
-          setAllVars: true
-          
+      - name: Resolve the stable release version from MinVer
+        id: minver
+        shell: pwsh
+        run: |
+          $version = dotnet msbuild build/_build.csproj -restore -target:MinVer -getProperty:PackageVersion -nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($version -notmatch '^(\d+\.\d+\.\d+)(?:-.*)?$') { throw "Unexpected MinVer output $version" }
+          # Main publishes a stable package and creates the corresponding Git tag.
+          "MinVerVersionOverride=$($Matches[1])" >> $env:GITHUB_ENV
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+
       - name: 'Run: Test, Deploy'
         run: ./build.cmd Test Deploy
         env:
@@ -59,8 +62,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # This token is provided by Actions, you do not need to create your own token
         with:
-          tag_name: ${{ steps.nbgv.outputs.SemVer2 }}
-          release_name: ${{ steps.nbgv.outputs.SemVer2 }}
+          tag_name: ${{ steps.minver.outputs.version }}
+          release_name: ${{ steps.minver.outputs.version }}
           body: |
             ${{ steps.changelog.outputs.commitLog }}
       - name: Upload coverage reports

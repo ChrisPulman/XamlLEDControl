@@ -1,6 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
   "definitions": {
+    "Configuration": {
+      "type": "string",
+      "description": "",
+      "enum": [
+        "Debug",
+        "Release"
+      ]
+    },
     "Host": {
       "type": "string",
       "enum": [
@@ -105,12 +113,8 @@
     {
       "properties": {
         "Configuration": {
-          "type": "string",
           "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)",
-          "enum": [
-            "Debug",
-            "Release"
-          ]
+          "$ref": "#/definitions/Configuration"
         },
         "NuGetApiKey": {
           "type": "string",
