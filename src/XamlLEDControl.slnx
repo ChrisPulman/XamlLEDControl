@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/SolutionConfig/">
+    <File Path="../.editorconfig" />
+    <File Path="../.gitignore" />
+    <File Path="../Directory.Build.props" />
+    <File Path="../Directory.Packages.props" />
+    <File Path="../global.json" />
+    <File Path="../LICENSE" />
+    <File Path="../README.md" />
+  </Folder>
+  <Project Path="../build/_build.csproj">
+    <Build Project="false" />
+  </Project>
+  <Project Path="CP.XamlLEDControl.WPF.TestApp/CP.XamlLEDControl.WPF.TestApp.csproj" />
+  <Project Path="XamlLEDControl.Avalonia.TestApp.Desktop/XamlLEDControl.Avalonia.TestApp.Desktop.csproj" />
+  <Project Path="XamlLEDControl.Avalonia.TestApp/XamlLEDControl.Avalonia.TestApp.csproj" />
+  <Project Path="XamlLEDControl.Avalonia.Tests/XamlLEDControl.Avalonia.Tests.csproj" />
+  <Project Path="XamlLEDControl.Avalonia/XamlLEDControl.Avalonia.csproj" />
+  <Project Path="XamlLEDControl.WinUI.Tests/XamlLEDControl.WinUI.Tests.csproj" />
+  <Project Path="XamlLEDControl.WinUI/XamlLEDControl.WinUI.csproj" />
+  <Project Path="XamlLEDControl.WPF.Tests/XamlLEDControl.WPF.Tests.csproj" />
+  <Project Path="XamlLEDControl.WPF/XamlLEDControl.WPF.csproj" />
+</Solution>

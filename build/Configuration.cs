@@ -1,12 +1,9 @@
-using System.ComponentModel;
-using Nuke.Common.Tooling;
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
 
-[TypeConverter(typeof(TypeConverter<Configuration>))]
-public class Configuration : Enumeration
+internal enum Configuration
 {
-    public static Configuration Debug = new() { Value = nameof(Debug) };
-    public static Configuration Release = new() { Value = nameof(Release) };
-
-    public static implicit operator string(Configuration configuration) =>
-        configuration?.Value;
+    Debug,
+    Release,
 }
