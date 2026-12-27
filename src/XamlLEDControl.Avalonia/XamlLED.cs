@@ -4,18 +4,17 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Reactive.Linq;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Shapes;
 using Avalonia.Data;
-using Avalonia.Interactivity;
+
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Metadata;
-using ReactiveUI.Avalonia;
 
 [assembly: XmlnsDefinition("https://github.com/ChrisPulman/XamlLEDControl.Avalonia", "CP.XamlLEDControl.Avalonia")]
 [assembly: XmlnsPrefix("https://github.com/ChrisPulman/XamlLEDControl.Avalonia", "led")]
@@ -50,6 +49,7 @@ public class XamlLED : ContentControl
         AvaloniaProperty.Register<XamlLED, List<Color>>(
             nameof(LedOnColors),
             defaultValue: new List<Color>([Colors.Green]),
+            validate: value => value != null,
             defaultBindingMode: BindingMode.TwoWay);
 
     /// <summary>
@@ -59,6 +59,7 @@ public class XamlLED : ContentControl
         AvaloniaProperty.Register<XamlLED, List<Color>>(
             nameof(LedOffColors),
             defaultValue: new List<Color>([Colors.Red]),
+            validate: value => value != null,
             defaultBindingMode: BindingMode.TwoWay);
 
     /// <summary>
@@ -85,7 +86,8 @@ public class XamlLED : ContentControl
     public static readonly StyledProperty<double> OffOpacityProperty =
         AvaloniaProperty.Register<XamlLED, double>(
             nameof(OffOpacity),
-            defaultValue: 0.4);
+            defaultValue: 0.4,
+            validate: value => IsFiniteNonNegative(value) && value <= 1);
 
     /// <summary>
     /// The active led property.
@@ -118,7 +120,8 @@ public class XamlLED : ContentControl
     public static readonly StyledProperty<double> LEDSizeProperty =
         AvaloniaProperty.Register<XamlLED, double>(
             nameof(LEDSize),
-            defaultValue: 40D);
+            defaultValue: 40D,
+            validate: IsFiniteNonNegative);
 
     /// <summary>
     /// The is true property.
@@ -134,7 +137,8 @@ public class XamlLED : ContentControl
     public static readonly StyledProperty<double> AnimationDurationSecondsProperty =
         AvaloniaProperty.Register<XamlLED, double>(
             nameof(AnimationDurationSeconds),
-            defaultValue: 0.1d);
+            defaultValue: 0.1d,
+            validate: value => IsFiniteNonNegative(value) && value < TimeSpan.MaxValue.TotalSeconds);
 
     /// <summary>
     /// Gets or sets spacing (margin) around each LED element.
@@ -142,32 +146,34 @@ public class XamlLED : ContentControl
     public static readonly StyledProperty<double> LedSpacingProperty =
         AvaloniaProperty.Register<XamlLED, double>(
             nameof(LedSpacing),
-            defaultValue: 2d);
+            defaultValue: 2d,
+            validate: IsFiniteNonNegative);
 
     private readonly List<Shape> _leds = [];
     private readonly TextBlock _ledText = new();
     private readonly StackPanel _ledStackPanel = new();
     private readonly Grid _layoutRoot = new();
 
-    static XamlLED()
+    /// <summary>
+    /// Initializes a new instance of the <see cref="XamlLED"/> class.
+    /// </summary>
+    public XamlLED()
     {
-        LEDSizeProperty.Changed.Subscribe(OnLedSizeChanged);
-        TextProperty.Changed.Subscribe(OnTextChanged);
-        IsTrueProperty.Changed.Subscribe(OnIsTrueChanged);
-        LedOnColorsProperty.Changed.Subscribe(OnLedOnColorsChanged);
-        DefaultOnColorProperty.Changed.Subscribe(OnDefaultLedOnColorChanged);
-        LedOffColorsProperty.Changed.Subscribe(OnLedOffColorsChanged);
-        DefaultOffColorProperty.Changed.Subscribe(OnDefaultLedOffColorChanged);
-        ActiveLedProperty.Changed.Subscribe(OnActiveLedChanged);
-        TextPositionProperty.Changed.Subscribe(OnTextPositionChanged);
-        LedOrientationProperty.Changed.Subscribe(OnOrientationChanged);
-        IsSquareProperty.Changed.Subscribe(OnIsSquareChanged);
-        OffOpacityProperty.Changed.Subscribe(OnOffOpacityChanged);
-        LedSpacingProperty.Changed.Subscribe(OnLedSpacingChanged);
-        ForegroundProperty.Changed.Subscribe(OnForegroundChanged);
-        FontSizeProperty.Changed.Subscribe(OnFontSizeChanged);
-        FontFamilyProperty.Changed.Subscribe(OnFontFamilyChanged);
-        FontWeightProperty.Changed.Subscribe(OnFontWeightChanged);
+        for (var i = 0; i < 3; i++)
+        {
+            _layoutRoot.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+            _layoutRoot.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        }
+
+        Grid.SetRow(_ledStackPanel, 1);
+        Grid.SetColumn(_ledStackPanel, 1);
+        _layoutRoot.Children.Add(_ledStackPanel);
+        _ledText.Margin = new Thickness(5);
+        _layoutRoot.Children.Add(_ledText);
+        SetCurrentValue(LedOnColorsProperty, new List<Color> { DefaultOnColor });
+        SetCurrentValue(LedOffColorsProperty, new List<Color> { DefaultOffColor });
+        UpdateText();
+        LoadLeds();
     }
 
     /// <summary>
@@ -335,468 +341,155 @@ public class XamlLED : ContentControl
         set => SetValue(OffOpacityProperty, value);
     }
 
-    /// <summary>
-    /// Called when the LED control is loaded and lays out its internal content.
-    /// </summary>
-    /// <param name="e">The loaded event args.</param>
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-        LoadLeds(this, null!);
-    }
-
-    /// <summary>
-    /// Called when an <see cref="T:Avalonia.Controls.Presenters.ContentPresenter" /> is registered with the control.
-    /// </summary>
-    /// <param name="presenter">The presenter.</param>
-    /// <returns>A bool.</returns>
+    /// <inheritdoc/>
     protected override bool RegisterContentPresenter(ContentPresenter presenter)
     {
-        if (presenter == null)
+        if (presenter is null)
         {
             return false;
         }
 
-        if (presenter?.Name == "PART_ContentPresenter" && presenter.Content == null)
+        if (presenter.Name == "PART_ContentPresenter" && presenter.Content is null)
         {
             presenter.Content = _layoutRoot;
-            _layoutRoot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            _layoutRoot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            _layoutRoot.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            _layoutRoot.RowDefinitions.Add(new() { Height = GridLength.Auto });
-            _layoutRoot.RowDefinitions.Add(new() { Height = GridLength.Auto });
-            _layoutRoot.RowDefinitions.Add(new() { Height = GridLength.Auto });
-            Grid.SetRow(_ledStackPanel, 1);
-            Grid.SetColumn(_ledStackPanel, 1);
-            Grid.SetColumnSpan(_ledStackPanel, 1);
-            Grid.SetRowSpan(_ledStackPanel, 1);
-            _layoutRoot.Children.Add(_ledStackPanel);
-
-            _ledText.HorizontalAlignment = HorizontalAlignment.Center;
-            _ledText.VerticalAlignment = VerticalAlignment.Center;
-            _ledText.TextAlignment = TextAlignment.Center;
-            _ledText.Text = Text;
-            _ledText.Foreground = Foreground;
-            _ledText.FontWeight = FontWeight;
-            _ledText.FontSize = FontSize;
-            _ledText.FontFamily = FontFamily;
-            _ledText.Margin = new Thickness(5);
-
-            Grid.SetRow(_ledText, 1);
-            Grid.SetColumn(_ledText, 1);
-            Grid.SetColumnSpan(_ledText, 1);
-            Grid.SetRowSpan(_ledText, 1);
-            _layoutRoot.Children.Add(_ledText);
         }
 
-        return base.RegisterContentPresenter(presenter!);
+        return base.RegisterContentPresenter(presenter);
     }
 
-    private static void OnLedSizeChanged(AvaloniaPropertyChangedEventArgs<double> args)
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        if (args.Sender is XamlLED led)
+        if (change is null)
         {
-            led.LoadLeds(led, null!);
+            throw new ArgumentNullException(nameof(change));
         }
-    }
 
-    private static void OnTextChanged(AvaloniaPropertyChangedEventArgs<string> args)
-    {
-        if (args.Sender is XamlLED led)
+        base.OnPropertyChanged(change);
+        if (change.Property == DefaultOnColorProperty)
         {
-            led._ledText!.Text = args.NewValue.Value;
+            SetCurrentValue(LedOnColorsProperty, new List<Color> { DefaultOnColor });
         }
-    }
-
-    private static void OnForegroundChanged(AvaloniaPropertyChangedEventArgs<IBrush?> args)
-    {
-        if (args.Sender is XamlLED led && args.NewValue.HasValue)
+        else if (change.Property == DefaultOffColorProperty)
         {
-            led._ledText.Foreground = args.NewValue.Value;
+            SetCurrentValue(LedOffColorsProperty, new List<Color> { DefaultOffColor });
         }
-    }
-
-    private static void OnFontSizeChanged(AvaloniaPropertyChangedEventArgs<double> args)
-    {
-        if (args.Sender is XamlLED led)
+        else if (change.Property == LedOnColorsProperty || change.Property == LedOffColorsProperty ||
+                 change.Property == LEDSizeProperty || change.Property == IsSquareProperty)
         {
-            led._ledText.FontSize = args.NewValue.Value;
+            LoadLeds();
         }
-    }
-
-    private static void OnFontFamilyChanged(AvaloniaPropertyChangedEventArgs<FontFamily> args)
-    {
-        if (args.Sender is XamlLED led && args.NewValue.HasValue)
+        else if (change.Property == IsTrueProperty)
         {
-            led._ledText.FontFamily = args.NewValue.Value;
+            SetCurrentValue(ActiveLedProperty, -1);
+            UpdateState();
         }
-    }
-
-    private static void OnFontWeightChanged(AvaloniaPropertyChangedEventArgs<FontWeight> args)
-    {
-        if (args.Sender is XamlLED led)
+        else if (change.Property == ActiveLedProperty || change.Property == OffOpacityProperty ||
+                 change.Property == AnimationDurationSecondsProperty)
         {
-            led._ledText.FontWeight = args.NewValue.Value;
+            UpdateState();
         }
-    }
-
-    private static void OnOrientationChanged(AvaloniaPropertyChangedEventArgs<Orientation> args)
-    {
-        if (args.Sender is XamlLED led)
+        else if (change.Property == LedSpacingProperty)
         {
-            led._ledStackPanel.Orientation = args.NewValue.Value;
-        }
-    }
-
-    private static void OnTextPositionChanged(AvaloniaPropertyChangedEventArgs<TextPosition> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            switch (args.NewValue.Value)
+            foreach (var shape in _leds)
             {
-                case TextPosition.Top:
-                    Grid.SetRow(led._ledText, 0);
-                    Grid.SetColumn(led._ledText, 1);
-                    Grid.SetColumnSpan(led._ledText, 1);
-                    Grid.SetRow(led._ledStackPanel, 1);
-                    Grid.SetColumn(led._ledStackPanel, 1);
-                    led._ledText.VerticalAlignment = VerticalAlignment.Top;
-                    led._ledText.HorizontalAlignment = HorizontalAlignment.Center;
-                    led._ledText.TextAlignment = TextAlignment.Center;
-                    break;
-
-                case TextPosition.Bottom:
-                    Grid.SetRow(led._ledText, 2);
-                    Grid.SetColumn(led._ledText, 1);
-                    Grid.SetColumnSpan(led._ledText, 1);
-                    Grid.SetRow(led._ledStackPanel, 1);
-                    Grid.SetColumn(led._ledStackPanel, 1);
-                    led._ledText.VerticalAlignment = VerticalAlignment.Bottom;
-                    led._ledText.HorizontalAlignment = HorizontalAlignment.Center;
-                    led._ledText.TextAlignment = TextAlignment.Center;
-                    break;
-
-                case TextPosition.Left:
-                    Grid.SetRow(led._ledText, 1);
-                    Grid.SetColumn(led._ledText, 0);
-                    Grid.SetColumnSpan(led._ledText, 1);
-                    Grid.SetRow(led._ledStackPanel, 1);
-                    Grid.SetColumn(led._ledStackPanel, 1);
-                    led._ledText.VerticalAlignment = VerticalAlignment.Center;
-                    led._ledText.HorizontalAlignment = HorizontalAlignment.Left;
-                    led._ledText.TextAlignment = TextAlignment.Left;
-                    break;
-
-                case TextPosition.Right:
-                    Grid.SetRow(led._ledText, 1);
-                    Grid.SetColumn(led._ledText, 2);
-                    Grid.SetColumnSpan(led._ledText, 1);
-                    Grid.SetRow(led._ledStackPanel, 1);
-                    Grid.SetColumn(led._ledStackPanel, 1);
-                    led._ledText.VerticalAlignment = VerticalAlignment.Center;
-                    led._ledText.HorizontalAlignment = HorizontalAlignment.Right;
-                    led._ledText.TextAlignment = TextAlignment.Right;
-                    break;
-
-                case TextPosition.Center:
-                    Grid.SetRow(led._ledText, 1);
-                    Grid.SetColumn(led._ledText, 1);
-                    Grid.SetColumnSpan(led._ledText, 1);
-                    Grid.SetRow(led._ledStackPanel, 1);
-                    Grid.SetColumn(led._ledStackPanel, 1);
-                    led._ledText.VerticalAlignment = VerticalAlignment.Center;
-                    led._ledText.HorizontalAlignment = HorizontalAlignment.Center;
-                    led._ledText.TextAlignment = TextAlignment.Center;
-                    break;
+                shape.Margin = new Thickness(LedSpacing);
             }
         }
-    }
-
-    private static void OnIsTrueChanged(AvaloniaPropertyChangedEventArgs<bool> args)
-    {
-        if (args.Sender is XamlLED led && led.LedOnColors.Count == led.LedOffColors.Count)
+        else if (change.Property == TextProperty || change.Property == TextPositionProperty ||
+                 change.Property == ForegroundProperty || change.Property == FontFamilyProperty ||
+                 change.Property == FontSizeProperty || change.Property == FontWeightProperty ||
+                 change.Property == LedOrientationProperty)
         {
-            led.ActiveLed = -1;
-            if (args.NewValue.Value)
-            {
-                led.On();
-            }
-            else
-            {
-                led.Off();
-            }
+            UpdateText();
         }
     }
 
-    private static void OnLedOnColorsChanged(AvaloniaPropertyChangedEventArgs<List<Color>> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            led.LoadLeds(led, null!);
-        }
-    }
+    private static bool IsFiniteNonNegative(double value) => !double.IsNaN(value) && !double.IsInfinity(value) && value >= 0;
 
-    private static void OnLedOffColorsChanged(AvaloniaPropertyChangedEventArgs<List<Color>> args)
+    private static RadialGradientBrush GetLedColor(Color color) => new()
     {
-        if (args.Sender is XamlLED led)
-        {
-            led.LoadLeds(led, null!);
-        }
-    }
-
-    private static void OnDefaultLedOnColorChanged(AvaloniaPropertyChangedEventArgs<Color> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            led.LedOnColors = [args.NewValue.Value];
-            led.LoadLeds(led, null!);
-        }
-    }
-
-    private static void OnDefaultLedOffColorChanged(AvaloniaPropertyChangedEventArgs<Color> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            led.LedOffColors = [args.NewValue.Value];
-            led.LoadLeds(led, null!);
-        }
-    }
-
-    private static void OnActiveLedChanged(AvaloniaPropertyChangedEventArgs<int> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            led.Off();
-            led.On();
-        }
-    }
-
-    private static void OnIsSquareChanged(AvaloniaPropertyChangedEventArgs<bool> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            led.LoadLeds(led, null!);
-        }
-    }
-
-    private static void OnOffOpacityChanged(AvaloniaPropertyChangedEventArgs<double> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            if (led.ActiveLed > -1)
-            {
-                led.Off();
-                led.On();
-            }
-            else if (led.LedOnColors.Count == led.LedOffColors.Count)
-            {
-                if (led.IsTrue)
-                {
-                    led.On();
-                }
-                else
-                {
-                    led.Off();
-                }
-            }
-        }
-    }
-
-    private static void OnLedSpacingChanged(AvaloniaPropertyChangedEventArgs<double> args)
-    {
-        if (args.Sender is XamlLED led)
-        {
-            foreach (var sh in led._leds)
-            {
-                sh.Margin = new Thickness(args.NewValue.Value);
-            }
-        }
-    }
-
-    private static RadialGradientBrush GetLedColor(in Color color) => new()
-    {
-        GradientOrigin = new RelativePoint(0.5d, 0.5d, RelativeUnit.Absolute),
-        Center = new RelativePoint(0.5d, 0.5d, RelativeUnit.Absolute),
-        RadiusX = new RelativeScalar(0.5d, RelativeUnit.Relative),
-        RadiusY = new RelativeScalar(0.5d, RelativeUnit.Relative),
+        GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+        Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+        RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+        RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
         GradientStops =
         [
-            new GradientStop(Color.FromArgb(150, color.R, color.G, color.B), 0.1d),
-            new GradientStop(Color.FromArgb(200, color.R, color.G, color.B), 0.4d),
-            new GradientStop(Color.FromArgb(255, color.R, color.G, color.B), 1.0d),
+            new GradientStop(Color.FromArgb(150, color.R, color.G, color.B), 0.1),
+            new GradientStop(Color.FromArgb(200, color.R, color.G, color.B), 0.4),
+            new GradientStop(Color.FromArgb(255, color.R, color.G, color.B), 1),
         ],
     };
 
-#if NETSTANDARD2_0
-    private static void OpacityAnimation(Visual visual, double from, double to, TimeSpan timeSpan)
-#else
-    private static void OpacityAnimation(Visual visual, double from, double to, in TimeSpan timeSpan)
-#endif
-    {
-        var tickTime = timeSpan.TotalMilliseconds / 100;
-        IDisposable? subscription = default;
-        if (to > from)
-        {
-            var increment = (to - from) / 100;
-            subscription = Observable.Interval(TimeSpan.FromMilliseconds(tickTime))
-                .ObserveOn(AvaloniaScheduler.Instance)
-                .Subscribe(_ =>
-                {
-                    if (visual.Opacity >= to)
-                    {
-                        visual.Opacity = to;
-                        subscription?.Dispose();
-                        return;
-                    }
-
-                    visual.Opacity += increment;
-                });
-        }
-        else
-        {
-            var decrement = (from - to) / 100;
-            subscription = Observable.Interval(TimeSpan.FromMilliseconds(tickTime))
-                .ObserveOn(AvaloniaScheduler.Instance)
-                .Subscribe(_ =>
-                {
-                    if (visual.Opacity <= to)
-                    {
-                        visual.Opacity = to;
-                        subscription?.Dispose();
-                        return;
-                    }
-
-                    visual.Opacity -= decrement;
-                });
-        }
-    }
-
-    private void LoadLeds(object? sender, EventArgs e)
+    private void UpdateText()
     {
         _ledText.Text = Text;
         _ledText.Foreground = Foreground;
-        _ledText.FontWeight = FontWeight;
-        _ledText.FontSize = FontSize;
         _ledText.FontFamily = FontFamily;
-
+        _ledText.FontSize = FontSize;
+        _ledText.FontWeight = FontWeight;
         _ledStackPanel.Orientation = LedOrientation;
+        Grid.SetRow(_ledText, TextPosition == TextPosition.Top ? 0 : TextPosition == TextPosition.Bottom ? 2 : 1);
+        Grid.SetColumn(_ledText, TextPosition == TextPosition.Left ? 0 : TextPosition == TextPosition.Right ? 2 : 1);
+        _ledText.HorizontalAlignment = TextPosition == TextPosition.Left ? HorizontalAlignment.Left : TextPosition == TextPosition.Right ? HorizontalAlignment.Right : HorizontalAlignment.Center;
+        _ledText.VerticalAlignment = TextPosition == TextPosition.Top ? VerticalAlignment.Top : TextPosition == TextPosition.Bottom ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+        _ledText.TextAlignment = TextPosition == TextPosition.Left ? TextAlignment.Left : TextPosition == TextPosition.Right ? TextAlignment.Right : TextAlignment.Center;
+    }
+
+    private void LoadLeds()
+    {
         _ledStackPanel.Children.Clear();
         _leds.Clear();
-
         foreach (var color in LedOnColors)
         {
-            // Border for led
-            var srgb = new RadialGradientBrush()
-            {
-                GradientOrigin = new RelativePoint(0.5d, 0.5d, RelativeUnit.Absolute),
-                Center = new RelativePoint(0.5d, 0.5d, RelativeUnit.Absolute),
-                RadiusX = new RelativeScalar(0.5d, RelativeUnit.Relative),
-                RadiusY = new RelativeScalar(0.5d, RelativeUnit.Relative),
-                GradientStops =
-                [
-                    new GradientStop(Color.FromArgb(255, 211, 211, 211), 0.8d),
-                    new GradientStop(Color.FromArgb(255, 169, 169, 169), 0.9d),
-                    new GradientStop(Color.FromArgb(255, 150, 150, 150), 0.95d),
-                ]
-            };
-
+            Shape shape;
             if (IsSquare)
             {
-                var rectangle = new Rectangle
-                {
-                    Name = $"leds{_leds.Count}",
-                    Height = LEDSize,
-                    Width = LEDSize,
-                    Margin = new Thickness(LedSpacing),
-                    StrokeThickness = LEDSize / 20.0,
-                    Fill = GetLedColor(color),
-                    Stroke = srgb,
-                    Opacity = OffOpacity,
-                    RadiusX = LEDSize / 10.0,
-                    RadiusY = LEDSize / 10.0
-                };
-
-                _ledStackPanel.Children.Add(rectangle);
-                _leds.Add(rectangle);
+                shape = new Rectangle { RadiusX = LEDSize / 10, RadiusY = LEDSize / 10 };
             }
             else
             {
-                var ellipse = new Ellipse
+                shape = new Ellipse();
+            }
+
+            shape.Name = $"leds{_leds.Count}";
+            shape.Width = shape.Height = !IsSquare && LEDSize > 4 ? LEDSize - 4 : LEDSize;
+            shape.Margin = new Thickness(LedSpacing);
+            shape.StrokeThickness = LEDSize / 20;
+            shape.Stroke = new RadialGradientBrush
+            {
+                GradientStops =
+                [
+                    new GradientStop(Colors.LightGray, 0.8),
+                    new GradientStop(Colors.DarkGray, 0.9),
+                    new GradientStop(Color.FromRgb(150, 150, 150), 0.95),
+                ],
+            };
+            shape.Fill = GetLedColor(color);
+            _ledStackPanel.Children.Add(shape);
+            _leds.Add(shape);
+        }
+
+        UpdateState();
+    }
+
+    private void UpdateState()
+    {
+        var booleanMode = ActiveLed == -1 && LedOnColors.Count == LedOffColors.Count;
+        for (var i = 0; i < _leds.Count; i++)
+        {
+            var shape = _leds[i];
+            shape.Transitions = null;
+            shape.Fill = GetLedColor(booleanMode && !IsTrue ? LedOffColors[i] : LedOnColors[i]);
+            if (!booleanMode && AnimationDurationSeconds > 0)
+            {
+                shape.Transitions = new Transitions
                 {
-                    Name = $"ellipses{_leds.Count}",
-                    Height = LEDSize > 4 ? LEDSize - 4 : LEDSize,
-                    Width = LEDSize > 4 ? LEDSize - 4 : LEDSize,
-                    Margin = new Thickness(LedSpacing),
-                    StrokeThickness = LEDSize / 20.0,
-                    Fill = GetLedColor(color),
-                    Stroke = srgb,
-                    Opacity = OffOpacity
+                    new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromSeconds(AnimationDurationSeconds) },
                 };
+            }
 
-                _ledStackPanel.Children.Add(ellipse);
-                _leds.Add(ellipse);
-            }
-        }
-
-        if (ActiveLed == -1 && LedOnColors.Count == LedOffColors.Count)
-        {
-            if (IsTrue)
-            {
-                On();
-            }
-            else
-            {
-                Off();
-            }
-        }
-
-        if (ActiveLed > -1)
-        {
-            On();
-        }
-    }
-
-    private void On()
-    {
-        if (ActiveLed == -1 && LedOffColors.Count == LedOnColors.Count)
-        {
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                _leds[i].Fill = GetLedColor(LedOnColors[i]);
-                _leds[i].Opacity = 1d;
-            }
-        }
-        else
-        {
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                if ((ActiveLed - 1 == i) && (_leds[i].Opacity < 1.0))
-                {
-                    OpacityAnimation(_leds[i], OffOpacity, 1d, TimeSpan.FromSeconds(AnimationDurationSeconds));
-                }
-            }
-        }
-    }
-
-    private void Off()
-    {
-        if (ActiveLed == -1 && LedOffColors.Count == LedOnColors.Count)
-        {
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                _leds[i].Fill = GetLedColor(LedOffColors[i]);
-                _leds[i].Opacity = 1d;
-            }
-        }
-        else
-        {
-            for (var i = 0; i < _leds.Count; i++)
-            {
-                if ((ActiveLed - 1 != i) && (_leds[i].Opacity > OffOpacity))
-                {
-                    OpacityAnimation(_leds[i], 1d, OffOpacity, TimeSpan.FromSeconds(AnimationDurationSeconds));
-                }
-            }
+            shape.Opacity = booleanMode || ActiveLed == i + 1 ? 1 : OffOpacity;
         }
     }
 }
