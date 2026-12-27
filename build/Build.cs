@@ -1,5 +1,4 @@
 using Nuke.Common;
-using Nuke.Common.CI.GitHubActions;
 using Nuke.Common.Git;
 using Nuke.Common.IO;
 using Nuke.Common.ProjectModel;
@@ -8,26 +7,11 @@ using Nuke.Common.Tools.NerdbankGitVersioning;
 using Nuke.Common.Tools.DotNet;
 using Serilog;
 using static Nuke.Common.Tools.DotNet.DotNetTasks;
-using Nuke.Common.Tools.PowerShell;
 using CP.BuildTools;
-using Nuke.Common.Tools.MSBuild;
 
-////[GitHubActions(
-////    "BuildOnly",
-////    GitHubActionsImage.WindowsLatest,
-////    OnPushBranchesIgnore = new[] { "main" },
-////    FetchDepth = 0,
-////    InvokedTargets = new[] { nameof(Compile) })]
-////[GitHubActions(
-////    "BuildDeploy",
-////    GitHubActionsImage.WindowsLatest,
-////    OnPushBranches = new[] { "main" },
-////    FetchDepth = 0,
-////    ImportSecrets = new[] { nameof(NuGetApiKey) },
-////    InvokedTargets = new[] { nameof(Compile), nameof(Deploy) })]
 partial class Build : NukeBuild
 {
-    public static int Main() => Execute<Build>(x => x.Compile);
+    public static int Main() => Execute<Build>(x => x.Test);
 
     [GitRepository] readonly GitRepository Repository;
     [Solution(GenerateProjects = true)] readonly Solution Solution;
@@ -59,48 +43,40 @@ partial class Build : NukeBuild
 
     Target Compile => _ => _
         .DependsOn(Restore, Print)
-        .Executes(() => MSBuildTasks.MSBuild(s => s
+        .Executes(() => DotNetBuild(s => s
                 .SetProjectFile(Solution)
                 .SetConfiguration(Configuration)
-                .SetRestore(false)));
+                .SetNoRestore(true)));
+
+    Target Test => _ => _
+        .DependsOn(Compile)
+        .Executes(() => DotNet($"test --solution \"{Solution.Path}\" --configuration {Configuration} --no-build --coverage --coverage-output-format cobertura"));
 
     Target Pack => _ => _
-    .After(Compile)
-    .Produces(PackagesDirectory / "*.nupkg")
-    .Executes(() =>
-    {
-        if (Repository.IsOnMainOrMasterBranch())
-        {
-            var packableProjects = Solution.GetPackableProjects();
-
-            foreach (var project in packableProjects!)
-            {
-                Log.Information("Packing {Project}", project.Name);
-            }
-
-            DotNetPack(settings => settings
-                .SetConfiguration(Configuration)
-                .SetNoBuild(true)
-                .SetVersion(NerdbankVersioning.NuGetPackageVersion)
-                .SetOutputDirectory(PackagesDirectory)
-                .CombineWith(packableProjects, (packSettings, project) =>
-                    packSettings.SetProject(project)));
-        }
-    });
+        .DependsOn(Test)
+        .Produces(PackagesDirectory / "*.nupkg")
+        .Executes(() => DotNetPack(settings => settings
+            .SetProject(Solution.Path)
+            .SetConfiguration(Configuration)
+            .SetNoBuild(true)
+            .SetVersion(NerdbankVersioning.NuGetPackageVersion)
+            .SetOutputDirectory(PackagesDirectory)));
 
     Target Deploy => _ => _
-    .DependsOn(Pack)
-    .Requires(() => NuGetApiKey)
-    .Executes(() =>
-    {
-        if (Repository.IsOnMainOrMasterBranch())
+        .DependsOn(Pack)
+        .Requires(() => NuGetApiKey)
+        .Executes(() =>
         {
-            DotNetNuGetPush(settings => settings
-                        .SetSource(this.PublicNuGetSource())
-                        .SetSkipDuplicate(true)
-                        .SetApiKey(NuGetApiKey)
-                        .CombineWith(PackagesDirectory.GlobFiles("*.nupkg"), (s, v) => s.SetTargetPath(v)),
+            if (Repository.IsOnMainOrMasterBranch())
+            {
+                // NuGet handles matching symbol packages alongside the primary packages.
+                var packages = PackagesDirectory.GlobFiles($"*.{NerdbankVersioning.NuGetPackageVersion}.nupkg");
+                DotNetNuGetPush(settings => settings
+                    .SetSource(this.PublicNuGetSource())
+                    .SetSkipDuplicate(true)
+                    .SetApiKey(NuGetApiKey)
+                    .CombineWith(packages, (s, v) => s.SetTargetPath(v)),
                     degreeOfParallelism: 5, completeOnFailure: true);
-        }
-    });
+            }
+        });
 }

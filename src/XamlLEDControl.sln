@@ -20,11 +20,21 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SolutionConfig", "SolutionC
 		..\.editorconfig = ..\.editorconfig
 		..\.gitignore = ..\.gitignore
 		..\Directory.Build.props = ..\Directory.Build.props
+		..\Directory.Packages.props = ..\Directory.Packages.props
+		..\global.json = ..\global.json
 		..\LICENSE = ..\LICENSE
 		..\README.md = ..\README.md
 		..\stylecop.json = ..\stylecop.json
 		..\version.json = ..\version.json
 	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XamlLEDControl.Avalonia.Tests", "XamlLEDControl.Avalonia.Tests\XamlLEDControl.Avalonia.Tests.csproj", "{7AF2B1A3-3DB1-4A74-B315-C6676247CACA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XamlLEDControl.WinUI.Tests", "XamlLEDControl.WinUI.Tests\XamlLEDControl.WinUI.Tests.csproj", "{842DB41F-FC45-4219-985B-49BF18F26F7F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XamlLEDControl.WinUI", "XamlLEDControl.WinUI\XamlLEDControl.WinUI.csproj", "{249EFFE1-06AA-4C21-8982-FA3B74C1F18B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XamlLEDControl.WPF.Tests", "XamlLEDControl.WPF.Tests\XamlLEDControl.WPF.Tests.csproj", "{832BFABF-0D13-4E38-87C2-224756F27024}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -54,6 +64,22 @@ Global
 		{F9137FD4-D75D-4077-BC87-0A85A69A654B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F9137FD4-D75D-4077-BC87-0A85A69A654B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F9137FD4-D75D-4077-BC87-0A85A69A654B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7AF2B1A3-3DB1-4A74-B315-C6676247CACA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7AF2B1A3-3DB1-4A74-B315-C6676247CACA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7AF2B1A3-3DB1-4A74-B315-C6676247CACA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7AF2B1A3-3DB1-4A74-B315-C6676247CACA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{842DB41F-FC45-4219-985B-49BF18F26F7F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{842DB41F-FC45-4219-985B-49BF18F26F7F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{842DB41F-FC45-4219-985B-49BF18F26F7F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{842DB41F-FC45-4219-985B-49BF18F26F7F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{249EFFE1-06AA-4C21-8982-FA3B74C1F18B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{249EFFE1-06AA-4C21-8982-FA3B74C1F18B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{249EFFE1-06AA-4C21-8982-FA3B74C1F18B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{249EFFE1-06AA-4C21-8982-FA3B74C1F18B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{832BFABF-0D13-4E38-87C2-224756F27024}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{832BFABF-0D13-4E38-87C2-224756F27024}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{832BFABF-0D13-4E38-87C2-224756F27024}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{832BFABF-0D13-4E38-87C2-224756F27024}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
